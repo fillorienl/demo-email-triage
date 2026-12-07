@@ -70,8 +70,13 @@ export function buildFacts(read: ReadResult, ctx: LookupContext, routed: RouteRe
     if (ok.length && !refused.length) {
       f.return_decision = "approved";
       f.return_items = items(ok.map((d) => d.lineId));
-      if (extras.rmaNumber) f.rma_number = extras.rmaNumber;
-      f.return_instructions = `Write the RMA number on the box and send it to ${extras.returnAddress}.`;
+      // An RMA number is only issued when routing approves the return; otherwise don't tell them to write one on the box.
+      if (extras.rmaNumber) {
+        f.rma_number = extras.rmaNumber;
+        f.return_instructions = `Write the RMA number on the box and send it to ${extras.returnAddress}.`;
+      } else {
+        f.return_instructions = "A colleague sends the RMA number and return address separately; don't send anything back before that.";
+      }
       const deadline = ok.map((d) => d.deadline).filter(Boolean).sort()[0];
       if (deadline) f.return_before = date(deadline);
       if (read.category === "return_request" && /size|maat|größe|replace|vervang|ersatz|instead|in plaats/i.test(read.sub_reason)) {

@@ -5,17 +5,15 @@ export type { Lane };
 export interface Config {
   model: string;
   mode: "live" | "fixture";
-  inboundAddress: string;
   turnstileSiteKey: string | null;
   retentionDays: number;
   liveCap: number;
-  hintOrderRef: string;
 }
 
 export interface EmailSummary {
   id: string;
   seedNo: number | null;
-  source: "seed" | "compose" | "live";
+  source: "seed" | "compose";
   fromName: string;
   fromEmail: string;
   subject: string;
@@ -140,7 +138,7 @@ export interface AdminOverview {
   caps: { perSandbox: number; global: number };
   globalToday: number;
   counters: { key: string; day: string; count: number }[];
-  sandboxes: { code: string; created_at: number; last_seen_at: number; emails: number; live: number; ai_today: number | null }[];
+  sandboxes: { code: string; created_at: number; last_seen_at: number; emails: number; typed: number; ai_today: number | null }[];
   cache: { seed_no: number; model_key: string; model: string | null; created_at: number; has_draft: number }[];
 }
 

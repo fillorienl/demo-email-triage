@@ -14,8 +14,8 @@ interface Store {
   ensureSandbox: () => Promise<boolean>;
   processInbox: () => Promise<void>;
   processOne: (id: string) => Promise<void>;
-  /** A fresh Turnstile token for one protected call (compose). */
-  takeToken: () => string | null;
+  /** A fresh Turnstile token for one protected call (start, compose); null when the bot check is off. */
+  takeToken: () => Promise<string | null>;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -48,26 +48,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refresh();
   }, [refresh]);
 
-  // Live emails arrive server-side; poll while a sandbox exists and the tab is visible.
-  useEffect(() => {
-    if (!state?.sandbox) return;
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, 6000);
-    return () => clearInterval(t);
-  }, [state?.sandbox, refresh]);
-
-  const takeToken = useCallback(() => {
+  const takeToken = useCallback(async () => {
+    if (!config?.turnstileSiteKey) return null;
+    // The widget needs a few seconds after page load to issue its first token, and a moment to issue the
+    // next one after a call spent the last (e.g. creating the sandbox right before composing). Wait for it.
+    const deadline = Date.now() + 15_000;
+    while (!token.current && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
     const t = token.current;
     token.current = null;
     setTsKey((k) => k + 1); // tokens are single-use: render a fresh widget
+    if (!t) throw new Error("The bot check didn't finish. Reload the page and try again.");
     return t;
-  }, []);
+  }, [config?.turnstileSiteKey]);
 
   const ensureSandbox = useCallback(async () => {
     if (state?.sandbox) return true;
     try {
-      await api.start(config?.turnstileSiteKey ? takeToken() : null);
+      await api.start(await takeToken());
       await refresh();
       return true;
     } catch (e) {

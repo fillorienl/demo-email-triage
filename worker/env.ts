@@ -16,7 +16,6 @@ export interface Env {
   CAP_SANDBOX_LIVE_PER_DAY: string;
   CAP_GLOBAL_AI_CALLS_PER_DAY: string;
   RETENTION_DAYS: string;
-  INBOUND_ADDRESS: string;
 
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;

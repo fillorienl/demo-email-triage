@@ -1,6 +1,6 @@
 /**
  * Processes one email: AI reads → code decides → AI drafts from facts → grounding check.
- * Seed emails replay cached AI results when available; typed and live emails always use live AI.
+ * Seed emails replay cached AI results when available; typed emails always use live AI.
  */
 import { todayIso } from "../core/dates";
 import { applyGrounding, applyReviewerNote, decide } from "../core/pipeline";
@@ -29,7 +29,7 @@ function emailInput(row: EmailRow): EmailInput {
 async function reserveAi(env: Env, sandboxId: string, calls: number, perSandbox: boolean) {
   const global = await counter(env.DB, "global_ai_calls");
   if (global + calls > Number(env.CAP_GLOBAL_AI_CALLS_PER_DAY)) {
-    throw new CapReached("The demo's daily AI budget is used up. Seed emails still work from cached results; live emails work again tomorrow.");
+    throw new CapReached("The demo's daily AI budget is used up. Seed emails still work from cached results; typed emails work again tomorrow.");
   }
   if (perSandbox) {
     const mine = await counter(env.DB, `sandbox_live:${sandboxId}`);

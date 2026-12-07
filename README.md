@@ -22,12 +22,7 @@ npm test          # all 11 seed emails through the rules on five different dates
 npm run typecheck
 ```
 
-Test a live inbound email locally (replace the code with the one shown in the app):
-
-```bash
-curl -X POST "http://localhost:5173/cdn-cgi/handler/email?from=inkoop@hofstede-machinebouw.nl&to=inbox@triage.fillorie.nl" \
-  --data-binary $'From: Ruud <inkoop@hofstede-machinebouw.nl>\nTo: service@fillorie.nl\nSubject: VEL-ABC waar is PO 4471\n\nHoi, waar blijft PO 4471?'
-```
+New emails only enter through **Compose test email** in the app. There is no inbound mail address, so nothing from outside reaches a sandbox.
 
 ## Where things are
 
@@ -39,7 +34,7 @@ curl -X POST "http://localhost:5173/cdn-cgi/handler/email?from=inkoop@hofstede-m
 | `core/grounding.ts` | Grounding check. Amounts must come from the facts, never only from the customer's email. |
 | `core/template.ts` | Cached/fixture drafts store `{{fact}}` placeholders, so replays show today's dates |
 | `seed/` | Customers, products (SKUs from the invoice demo), orders relative to today, the 11 emails, expected results |
-| `worker/` | Hono API, AI providers (Claude default, Mistral EU), D1 storage, inbound email, cleanup cron |
+| `worker/` | Hono API, AI providers (Claude default, Mistral EU), D1 storage, cleanup cron |
 | `web/` | React SPA: triage board, review, person queue, orders & outbox, compose, admin |
 
 ## Seed inbox

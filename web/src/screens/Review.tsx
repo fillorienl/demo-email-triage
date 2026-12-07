@@ -27,7 +27,7 @@ export function Review({ id }: { id: string }) {
     }
   }, [id]);
 
-  // Reload when processing (here, from the board, or a live email's background run) changes this email.
+  // Reload when processing (here or from the board) changes this email.
   const summary = state?.emails.find((e) => e.id === id);
   const version = `${summary?.status}:${summary?.lane}`;
   useEffect(() => {

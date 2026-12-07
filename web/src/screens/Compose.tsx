@@ -31,7 +31,7 @@ export function Compose() {
     setBusy(true);
     try {
       if (!(await ensureSandbox())) return;
-      const { id } = await api.compose({ fromName: f.fromName, fromEmail: f.fromEmail, subject: f.subject, body: f.body, turnstileToken: config?.turnstileSiteKey ? takeToken() : null });
+      const { id } = await api.compose({ fromName: f.fromName, fromEmail: f.fromEmail, subject: f.subject, body: f.body, turnstileToken: await takeToken() });
       navigate(`/email/${id}`);
       await processOne(id);
     } catch (err) {
@@ -46,7 +46,7 @@ export function Compose() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Compose a test email</h1>
         <p className="mt-1 text-sm text-muted">
-          Write as a customer, straight into this inbox. Handy on a screen-share. It uses live AI ({state?.usage ? `${state.usage.liveToday} of ${state.usage.liveCap}` : `up to ${config?.liveCap ?? 20}`} live emails per day per sandbox).
+          Write as a customer, straight into this inbox. This is the only way new emails reach the demo. It uses live AI ({state?.usage ? `${state.usage.liveToday} of ${state.usage.liveCap}` : `up to ${config?.liveCap ?? 20}`} typed emails per day per sandbox).
         </p>
       </header>
       <div className="flex flex-wrap gap-2">

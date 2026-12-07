@@ -57,7 +57,6 @@
 		"CAP_SANDBOX_LIVE_PER_DAY": "20",
 		"CAP_GLOBAL_AI_CALLS_PER_DAY": "300",
 		"RETENTION_DAYS": "7",
-		"INBOUND_ADDRESS": "triage-service@fillorie.nl",
 		"ACCESS_TEAM_DOMAIN": "",
 		"ACCESS_AUD": ""
 	}

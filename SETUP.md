@@ -1,9 +1,9 @@
 # Setup guide
 
-How to run the email triage demo locally, deploy it from GitHub to `demos.fillorie.nl/email-triage`, and connect live email from `triage-service@fillorie.nl`.
+How to run the email triage demo locally and deploy it from GitHub to `demos.fillorie.nl/email-triage`. Emails reach the demo only through **Compose test email** in the app; there is no inbound mail address.
 
 - **Part A** (local) takes 5 minutes and needs no accounts.
-- **Parts B–D** need the Cloudflare account that hosts fillorie.nl, admin access to the `fillorienl/demo-email-triage` GitHub repo, and Google Workspace admin access.
+- **Parts B–C** need the Cloudflare account that hosts fillorie.nl and admin access to the `fillorienl/demo-email-triage` GitHub repo.
 
 Option names in the Cloudflare dashboard and the Google Admin console change now and then. If a label below doesn't match exactly, look for the closest one.
 
@@ -27,7 +27,7 @@ npm may block install scripts. `workerd` (the local Workers runtime) and `esbuil
 cp .dev.vars.example .dev.vars
 ```
 
-`.dev.vars` is gitignored. It starts in **offline test mode** (`AI_MODE=fixture`): the 11 seed emails use prepared results from `seed/expected/`, so no AI is called and no key is needed. Typed and live emails don't work in this mode.
+`.dev.vars` is gitignored. It starts in **offline test mode** (`AI_MODE=fixture`): the 11 seed emails use prepared results from `seed/expected/`, so no AI is called and no key is needed. Typed emails don't work in this mode.
 
 To use real AI, edit `.dev.vars`:
 
@@ -65,16 +65,9 @@ npm test           # rules, lanes and grounding for all 11 seed emails, on five 
 npm run typecheck
 ```
 
-### A5. Test an incoming email locally
+### A5. Try a typed email
 
-Copy the sandbox code from the sidebar (e.g. `VEL-7K3`) into the subject:
-
-```bash
-curl -X POST "http://localhost:5173/cdn-cgi/handler/email?from=inkoop@hofstede-machinebouw.nl&to=inbox@triage.fillorie.nl" \
-  --data-binary $'From: Ruud <inkoop@hofstede-machinebouw.nl>\nTo: triage-service@fillorie.nl\nSubject: VEL-7K3 waar is PO 4471\n\nHoi, waar blijft PO 4471?'
-```
-
-The email appears in the inbox within a few seconds. In offline test mode it shows "failed", because only seed emails have prepared results.
+Open **Compose test email**, pick a preset (or write your own) and click **Send to the inbox and triage**. In offline test mode it shows "failed", because only seed emails have prepared results.
 
 ---
 
@@ -124,10 +117,9 @@ In `wrangler.jsonc` → `vars`:
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model for both the read and the draft step |
 | `MISTRAL_MODEL` | `mistral-medium-latest` | Used when `LLM_PROVIDER=mistral` |
 | `TURNSTILE_SITE_KEY` | from B3 | Public site key of the Turnstile widget |
-| `CAP_SANDBOX_LIVE_PER_DAY` | `20` | Typed and live emails per visitor per day |
+| `CAP_SANDBOX_LIVE_PER_DAY` | `20` | Typed emails per visitor per day |
 | `CAP_GLOBAL_AI_CALLS_PER_DAY` | `300` | All AI calls per day, across all visitors |
 | `RETENTION_DAYS` | `7` | Sandboxes older than this are deleted daily |
-| `INBOUND_ADDRESS` | `triage-service@fillorie.nl` | Shown to visitors as the address to email; must match the alias in C2 |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | empty | Filled in at step B9 |
 
 Every build applies these `vars` as written. A plain-text variable added in the dashboard is removed by the next build, so change them here, not in the dashboard. Secrets (B7) are kept across builds.
@@ -211,45 +203,7 @@ Check, once the build is done: <https://demos.fillorie.nl/email-triage/admin> as
 
 ---
 
-## Part C: Live email from `triage-service@fillorie.nl`
-
-The flow: a prospect emails `triage-service@fillorie.nl`. Google delivers it to your mailbox and adds a copy to `inbox@triage.fillorie.nl`. Cloudflare Email Routing hands that copy to the Worker, and the code in the subject picks the visitor's sandbox.
-
-### C1. Cloudflare Email Routing (subdomain only)
-
-Dashboard → fillorie.nl → Email → Email Routing:
-
-1. Enable Email Routing for the **subdomain** `triage.fillorie.nl`, not the root domain. Cloudflare adds MX and TXT records for the subdomain only.
-2. Routing rules → Custom address `inbox@triage.fillorie.nl` → Action: **Send to a Worker** → `triage-demo`. The Worker exists once the first build (B6) has deployed.
-
-Check that root mail still goes to Google:
-
-```bash
-dig MX fillorie.nl +short @1.1.1.1          # must still list Google's servers
-dig MX triage.fillorie.nl +short @1.1.1.1   # Cloudflare's route*.mx.cloudflare.net
-```
-
-### C2. Google Workspace
-
-1. **Alias:** Admin console → Directory → Users → your user → User information → Alternate email addresses (email aliases) → add `triage-service`. This is free; no extra licence. It must match `INBOUND_ADDRESS` in `wrangler.jsonc`.
-2. **Routing rule:** Apps → Google Workspace → Gmail → **Default routing** → Configure:
-   - Specified envelope recipients to match: **Single recipient**, `triage-service@fillorie.nl`
-   - If the envelope recipient matches: **Modify message** → **Also deliver to** → Add more recipients → `inbox@triage.fillorie.nl`
-   - Save. Changes can take up to an hour to apply.
-
-Don't use a Google Group for this. Groups can rewrite the From header, which breaks matching customers by sender domain.
-
-### C3. Test it, early, with two senders
-
-Send one email from Gmail and one from a non-Google address (Outlook, or a work address). Put the sandbox code from the sidebar in each subject.
-
-- Both should appear in that sandbox's inbox within about 30 seconds, and be triaged.
-- If the non-Google one never arrives, Cloudflare probably rejected the relayed message on a sender check. Look in Email Routing → **Activity log** for the reason.
-- Emails without a valid code don't show anywhere. They're counted as `inbound_unmatched` on `/admin`, and your mailbox keeps its copy.
-
----
-
-## Part D: Before showing it to anyone
+## Part C: Before showing it to anyone
 
 Run through this once after deploying (it follows the plan's acceptance criteria):
 
@@ -257,15 +211,14 @@ Run through this once after deploying (it follows the plan's acceptance criteria
 - [ ] Read all ready drafts: correct language (NL / EN / DE), no date, number or link that isn't in the facts
 - [ ] #10 shows no draft and no credit
 - [ ] Send on #3 creates an RMA under Orders & outbox → RMAs
-- [ ] A live email with the code arrives and is triaged within ~30 s
+- [ ] A typed email from **Compose test email** is triaged within ~30 s
 - [ ] Two browsers never see each other's emails; Reset in one leaves the other alone
 - [ ] `/admin` asks for a PIN; the AI call counter goes up as expected
 - [ ] `workers.dev` and Preview URLs are off for `triage-demo`
 - [ ] A push to a branch other than `main` doesn't deploy
-- [ ] `dig MX fillorie.nl` still shows Google
 - [ ] Look at the board on a phone
 
-Then add the GitHub connection, Worker routes, Email Routing rule, Google routing rule, Access app and D1 database to Fillorie Configuration Management.
+Then add the GitHub connection, Worker routes, Access app and D1 database to Fillorie Configuration Management.
 
 ---
 
@@ -280,6 +233,12 @@ Then add the GitHub connection, Worker routes, Email Routing rule, Google routin
 **Rotate a secret.** Worker → Settings → Variables and Secrets → edit the value. It takes effect immediately; no push needed.
 
 **Clean up by hand.** Use `/admin` → Delete all sandboxes, or `npx wrangler d1 execute triage-demo --remote --command "DELETE FROM sandboxes"`.
+
+**Old live-email setup.** Earlier versions took email sent to `triage-service@fillorie.nl`. The Worker no longer has an email handler, so if that setup still exists, remove it. Otherwise mail to the alias gets relayed to a Worker that can't take it.
+
+1. Google Admin console → Apps → Google Workspace → Gmail → **Default routing**: delete the rule that adds `inbox@triage.fillorie.nl` as a recipient. Optionally remove the `triage-service` alias from your user.
+2. Cloudflare → fillorie.nl → Email → Email Routing: delete the `inbox@triage.fillorie.nl` rule and disable Email Routing for `triage.fillorie.nl`, so its MX and TXT records go away. `dig MX fillorie.nl +short @1.1.1.1` must still list Google.
+3. Remove both from Fillorie Configuration Management.
 
 **Schema changes.** Add a new file under `migrations/` and run `npm run db:migrate:remote` from your machine **before** pushing code that depends on it. Builds don't apply migrations, so new code against an old schema fails until you do.
 
@@ -297,6 +256,4 @@ Then add the GitHub connection, Worker routes, Email Routing rule, Google routin
 | "Offline test mode only covers the 11 seed emails" | `AI_MODE=fixture` is set in `.dev.vars` or `wrangler.jsonc` |
 | `/admin` says "Admin only" after the PIN | `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` wrong or missing, or the push with them hasn't finished building |
 | Errors about a missing table or column | A migration wasn't applied: `npm run db:migrate:remote` |
-| Live emails never arrive | Check the Email Routing activity log, then the Google routing rule (it can take up to an hour), then that the subject contains the code |
-| Live email arrives but lands in the wrong lane | Expected for unknown senders: they get "ask for order number". Mention PO 4471 to show a lookup |
-| Worker errors about CPU time | Very large HTML emails. Inbound mail is capped at 256 KB; lower `MAX_RAW_BYTES` in `worker/inbound.ts`, or move to Workers Paid ($5/month) |
+| A typed email lands in "ask for order number" | Expected for unknown senders. Use a known customer domain (e.g. @hofstede-machinebouw.nl) and mention PO 4471 to show a lookup |

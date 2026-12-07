@@ -39,7 +39,6 @@ export function App() {
           <NavLink href="/compose" label="Compose test email" active={path === "/compose"} />
         </nav>
         <div className="mt-auto hidden space-y-4 border-t border-white/10 px-5 py-5 lg:block">
-          <LiveEmailCard />
           <div>
             <div className="text-xs text-white/50">Emails read by</div>
             <div className="mt-0.5 break-words text-[13px] text-white/90">{config?.model ?? "…"}</div>
@@ -61,9 +60,6 @@ export function App() {
             </button>
           </div>
         )}
-        <div className="border-b border-line bg-white px-4 py-3 lg:hidden">
-          <LiveEmailCard compact />
-        </div>
         <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-8 sm:py-8">{screen}</main>
         <div className="space-y-3 border-t border-line px-4 py-4 text-xs text-muted sm:px-8 lg:hidden">
           <div>Read by {config?.model ?? "…"}</div>
@@ -85,40 +81,6 @@ function NavLink({ href, label, count, active }: { href: string; label: string; 
       <span>{label}</span>
       {!!count && <span className="rounded-full bg-white/15 px-2 text-xs tabular-nums">{count}</span>}
     </Link>
-  );
-}
-
-function LiveEmailCard({ compact }: { compact?: boolean }) {
-  const { state, config } = useStore();
-  if (!config) return null;
-  const code = state?.sandbox?.code;
-  if (compact) {
-    return (
-      <p className="text-[13px] text-muted">
-        {code ? (
-          <>
-            Email <span className="font-medium text-ink">{config.inboundAddress}</span> with <span className="code font-semibold text-carbon">{code}</span> in the subject.
-          </>
-        ) : (
-          <>Process the inbox to get your own code for live email.</>
-        )}
-      </p>
-    );
-  }
-  return (
-    <div className="rounded-lg bg-white/6 p-3">
-      <div className="text-xs text-white/50">Try it live</div>
-      {code ? (
-        <>
-          <p className="mt-1 text-[13px] leading-snug text-white/90">
-            Email <span className="font-medium">{config.inboundAddress}</span> with <span className="code font-semibold text-white">{code}</span> in the subject.
-          </p>
-          <p className="mt-1.5 text-[11px] leading-snug text-white/50">Mention {config.hintOrderRef} to see an order lookup.</p>
-        </>
-      ) : (
-        <p className="mt-1 text-[13px] leading-snug text-white/70">Process the inbox first; you'll get a code to email {config.inboundAddress}.</p>
-      )}
-    </div>
   );
 }
 
@@ -153,7 +115,7 @@ function Privacy({ light }: { light?: boolean }) {
   const { config } = useStore();
   return (
     <p className={`text-[11px] leading-relaxed ${light ? "text-muted" : "text-white/40"}`}>
-      Demo by Fillorie. Companies and orders are fictional. Emails you send are processed by an AI provider, visible only in your sandbox, and deleted after {config?.retentionDays ?? 7} days. Please don't include personal data.
+      Demo by Fillorie. Companies and orders are fictional. Emails you type here are processed by an AI provider, visible only in your sandbox, and deleted after {config?.retentionDays ?? 7} days. Please don't include personal data.
     </p>
   );
 }

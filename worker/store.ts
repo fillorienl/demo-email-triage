@@ -7,7 +7,7 @@ export interface EmailRow {
   id: string;
   sandbox_id: string;
   seed_no: number | null;
-  source: "seed" | "compose" | "live";
+  source: "seed" | "compose";
   from_name: string;
   from_email: string;
   subject: string;
@@ -68,10 +68,6 @@ export async function getSandbox(db: D1Database, id: string | undefined): Promis
   return db.prepare("SELECT * FROM sandboxes WHERE id = ?").bind(id).first<SandboxRow>();
 }
 
-export async function sandboxByCode(db: D1Database, code: string): Promise<SandboxRow | null> {
-  return db.prepare("SELECT * FROM sandboxes WHERE code = ?").bind(code.toUpperCase()).first<SandboxRow>();
-}
-
 export async function touchSandbox(db: D1Database, id: string) {
   await db.prepare("UPDATE sandboxes SET last_seen_at = ? WHERE id = ?").bind(Date.now(), id).run();
 }
@@ -127,7 +123,7 @@ export function audit(db: D1Database, sandboxId: string, emailId: string | null,
 export async function insertEmail(
   db: D1Database,
   sandboxId: string,
-  e: { source: "compose" | "live"; fromName: string; fromEmail: string; subject: string; body: string; attachments: string[] },
+  e: { fromName: string; fromEmail: string; subject: string; body: string; attachments: string[] },
 ): Promise<string> {
   const id = randomId();
   const now = Date.now();
@@ -136,8 +132,8 @@ export async function insertEmail(
       .prepare(
         "INSERT INTO emails (id, sandbox_id, seed_no, source, from_name, from_email, subject, body, attachments, received_at, status, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 'new', ?)",
       )
-      .bind(id, sandboxId, e.source, e.fromName, e.fromEmail, e.subject, e.body, JSON.stringify(e.attachments), now, now),
-    audit(db, sandboxId, id, "system", e.source === "live" ? "Live email received" : "Test email composed", `From ${e.fromEmail}`),
+      .bind(id, sandboxId, "compose", e.fromName, e.fromEmail, e.subject, e.body, JSON.stringify(e.attachments), now, now),
+    audit(db, sandboxId, id, "system", "Test email composed", `From ${e.fromEmail}`),
   ]);
   return id;
 }

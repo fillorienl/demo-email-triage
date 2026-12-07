@@ -7,7 +7,6 @@ import { buildOrders, CUSTOMERS, PRODUCTS, RETURN_POLICY } from "../seed/referen
 import { modelKey, modelLabel } from "./ai/providers";
 import type { Env } from "./env";
 import { isAdmin, verifyTurnstile } from "./guards";
-import { handleInbound } from "./inbound";
 import { processEmail } from "./process";
 import {
   audit,
@@ -43,11 +42,9 @@ app.get("/api/config", async (c) => {
   return c.json({
     model: modelLabel(c.env),
     mode: c.env.AI_MODE === "fixture" ? "fixture" : "live",
-    inboundAddress: c.env.INBOUND_ADDRESS,
     turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null,
     retentionDays: Number(c.env.RETENTION_DAYS),
     liveCap: Number(c.env.CAP_SANDBOX_LIVE_PER_DAY),
-    hintOrderRef: "PO 4471",
   });
 });
 
@@ -177,7 +174,6 @@ app.post("/api/compose", needSandbox, async (c) => {
   if (body.length < 5) return c.json({ error: "Write a message first." }, 400);
   if (body.length > 4000) return c.json({ error: "Keep the message under 4,000 characters." }, 400);
   const id = await insertEmail(c.env.DB, c.get("sandbox").id, {
-    source: "compose",
     fromName: (b.fromName ?? "").trim().slice(0, 80) || fromEmail,
     fromEmail,
     subject: (b.subject ?? "").trim().slice(0, 200) || "(no subject)",
@@ -344,7 +340,7 @@ admin.get("/overview", async (c) => {
     .prepare(
       `SELECT s.code, s.created_at, s.last_seen_at,
               (SELECT COUNT(*) FROM emails e WHERE e.sandbox_id = s.id) AS emails,
-              (SELECT COUNT(*) FROM emails e WHERE e.sandbox_id = s.id AND e.source = 'live') AS live,
+              (SELECT COUNT(*) FROM emails e WHERE e.sandbox_id = s.id AND e.source = 'compose') AS typed,
               (SELECT count FROM usage_counters u WHERE u.key = 'sandbox_live:' || s.id AND u.day = ?) AS ai_today
          FROM sandboxes s ORDER BY s.last_seen_at DESC LIMIT 100`,
     )
@@ -402,7 +398,6 @@ async function cleanup(env: Env) {
 
 export default {
   fetch: app.fetch,
-  email: handleInbound,
   scheduled: async (_event, env, ctx) => {
     ctx.waitUntil(cleanup(env));
   },

@@ -16,7 +16,7 @@ function readMinutes(): number {
 }
 
 export function Board() {
-  const { state, busy, running, processInbox, processOne, config } = useStore();
+  const { state, busy, running, processInbox, processOne } = useStore();
   const [minutes, setMinutes] = useState(readMinutes);
   useEffect(() => {
     try {
@@ -93,11 +93,10 @@ export function Board() {
             {inbox.length === 0 && (
               <p className="px-4 py-8 text-center text-sm text-muted">
                 Inbox is empty.{" "}
-                {state.sandbox && config && (
+                {state.sandbox && (
                   <>
-                    Email <span className="text-ink">{config.inboundAddress}</span> with <span className="code text-carbon">{state.sandbox.code}</span> in the subject, or{" "}
                     <Link href="/compose" className="text-carbon underline">
-                      compose one
+                      Compose a test email
                     </Link>
                     .
                   </>
@@ -153,7 +152,6 @@ function InboxRow({ e, busy, onRetry }: { e: EmailSummary; busy: boolean; onRetr
       <div className="truncate text-sm">{e.subject}</div>
       <div className="mt-0.5 line-clamp-2 text-xs text-muted">{e.snippet}</div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-        {e.source === "live" && <Chip tone="carbon">live email</Chip>}
         {e.source === "compose" && <Chip>typed in app</Chip>}
         {busy && (
           <span className="inline-flex items-center gap-1.5 text-xs text-carbon">
@@ -190,7 +188,6 @@ function LaneCard({ e }: { e: EmailSummary }) {
         {e.routeTo && <Chip>→ {e.routeTo}</Chip>}
         {e.draftKind && (e.groundingOk ? <Chip tone="ok">facts verified</Chip> : <Chip tone="warn">check draft</Chip>)}
         {e.hasReviewerNote && <Chip tone="warn">AI asks for input</Chip>}
-        {e.source === "live" && <Chip tone="carbon">live email</Chip>}
         <AiModeChip mode={e.aiMode} />
       </div>
     </Link>

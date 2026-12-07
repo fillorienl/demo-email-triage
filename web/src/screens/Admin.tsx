@@ -29,7 +29,7 @@ export function Admin() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         <Tile label="AI calls today" value={`${d.globalToday} / ${d.caps.global}`} />
-        <Tile label="Live emails per sandbox per day" value={String(d.caps.perSandbox)} />
+        <Tile label="Typed emails per sandbox per day" value={String(d.caps.perSandbox)} />
         <Tile label="Sandboxes (latest 100)" value={String(d.sandboxes.length)} />
       </section>
 
@@ -102,7 +102,7 @@ export function Admin() {
                 <th className="py-1 font-medium">Created</th>
                 <th className="py-1 font-medium">Last seen</th>
                 <th className="py-1 font-medium">Emails</th>
-                <th className="py-1 font-medium">Live</th>
+                <th className="py-1 font-medium">Typed</th>
                 <th className="py-1 font-medium">AI today</th>
               </tr>
             </thead>
@@ -113,7 +113,7 @@ export function Admin() {
                   <td className="py-1">{clock(s.created_at)}</td>
                   <td className="py-1">{clock(s.last_seen_at)}</td>
                   <td className="py-1 tabular-nums">{s.emails}</td>
-                  <td className="py-1 tabular-nums">{s.live}</td>
+                  <td className="py-1 tabular-nums">{s.typed}</td>
                   <td className="py-1 tabular-nums">{s.ai_today ?? 0}</td>
                 </tr>
               ))}
